@@ -1,4 +1,10 @@
 spring:
   application:
     name: donjon-marchand
+  security:
+    user:
+      name: ${USER_SECRET:admin}
+      password: ${PASSWORD_SECRET}
+      roles: ADMIN
+
 server: 9003
