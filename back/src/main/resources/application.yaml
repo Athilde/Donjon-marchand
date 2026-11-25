@@ -1,0 +1,4 @@
+spring:
+  application:
+    name: donjon-marchand
+server: 9003
