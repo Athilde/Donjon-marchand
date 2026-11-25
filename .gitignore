@@ -1,4 +1,4 @@
-HELP.md
+back/HELP.md
 target/
 back/.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
