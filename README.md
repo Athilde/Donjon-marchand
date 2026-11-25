@@ -15,3 +15,5 @@ Dans le dossier back, réaliser les commandes suivantes :
 ```mvn package```
 ```docker build -f ./back/Dockerfile -t donjon-marchand ./back```
 ```docker run```
+
+Récupérer le fichier .env.example et faite une copie à la racine du projet en l'appelant .env et remplissez le.
