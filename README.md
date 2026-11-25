@@ -1,6 +1,12 @@
-# Donjon Marchand
+# Le Donjon du Marchand
 
 Ce projet est réalisé avec Spring Boot en JAVA 25 et un conteneur Docker pour le back
+
+## Prérequis
+
+- Java Eclipse Temurin 25
+- Docker Desktop
+- Maven
 
 ## Installation
 
