@@ -34,3 +34,6 @@ build/
 
 ### Mac files ###
 .DS_Store
+
+### Secret ###
+.env
