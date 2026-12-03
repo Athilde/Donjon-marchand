@@ -31,6 +31,7 @@ public class ItemService {
 		item.setName(updatedItem.getName());
 		item.setDescription(updatedItem.getDescription());
 		item.setPrice(updatedItem.getPrice());
+		item.setStock(updatedItem.getStock());
 		item.setAvailable(updatedItem.isAvailable());
 		return itemRepository.save(item);
 	}

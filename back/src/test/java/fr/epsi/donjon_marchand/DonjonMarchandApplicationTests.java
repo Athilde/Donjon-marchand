@@ -55,11 +55,11 @@ class DonjonMarchandApplicationTests {
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(post("/api/objets")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE))))
+				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE, 1))))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(put("/api/objets/1")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE))))
+				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE, 1))))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(delete("/api/objets/1"))
 				.andExpect(status().isUnauthorized());
@@ -82,7 +82,7 @@ class DonjonMarchandApplicationTests {
 	@Test
 	void updatingOrDeletingMissingObjectReturnsNotFound() throws Exception {
 		Long missingId = Long.MAX_VALUE;
-		String itemJson = toJson(new Item("Missing", "Test", BigDecimal.ONE));
+		String itemJson = toJson(new Item("Missing", "Test", BigDecimal.ONE, 1));
 
 		mockMvc.perform(put("/api/objets/{id}", missingId)
 				.with(httpBasic("admin", "test-admin-password"))
@@ -94,11 +94,32 @@ class DonjonMarchandApplicationTests {
 				.andExpect(status().isNotFound());
 	}
 
+	@Test
+	void zeroStockMakesItemUnavailable() throws Exception {
+		MvcResult createResult = mockMvc.perform(post("/api/objets")
+				.with(httpBasic("admin", "test-admin-password"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(toJson(new Item("Out of stock", "Test item", BigDecimal.ONE, 5))))
+				.andExpect(status().isCreated())
+				.andReturn();
+		Item createdItem = objectMapper.readValue(createResult.getResponse().getContentAsString(), Item.class);
+
+		Item emptyStockItem = new Item("Out of stock", "Test item", BigDecimal.ONE, 0);
+		emptyStockItem.setAvailable(true);
+		mockMvc.perform(put("/api/objets/{id}", createdItem.getId())
+				.with(httpBasic("admin", "test-admin-password"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(toJson(emptyStockItem)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.stock").value(0))
+				.andExpect(jsonPath("$.available").value(false));
+	}
+
 	private void assertCanManageItems(String username, String password, String itemName) throws Exception {
 		MvcResult createResult = mockMvc.perform(post("/api/objets")
 				.with(httpBasic(username, password))
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Item(itemName, "Test item", new BigDecimal("5")))))
+				.content(toJson(new Item(itemName, "Test item", new BigDecimal("5"), 5))))
 				.andExpect(status().isCreated())
 				.andReturn();
 		Item createdItem = objectMapper.readValue(createResult.getResponse().getContentAsString(), Item.class);
@@ -115,7 +136,7 @@ class DonjonMarchandApplicationTests {
 				.with(httpBasic(username, password))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(toJson(new Item(itemName + " updated", "Updated test item",
-						new BigDecimal("10")))))
+						new BigDecimal("10"), 5))))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.name").value(itemName + " updated"));
 
