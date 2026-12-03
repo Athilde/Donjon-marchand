@@ -2,6 +2,7 @@ package fr.epsi.donjon_marchand;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import tools.jackson.databind.ObjectMapper;
 
 import org.hamcrest.Matchers;
@@ -102,6 +104,7 @@ class DonjonMarchandApplicationTests {
 		Item createdItem = objectMapper.readValue(createResult.getResponse().getContentAsString(), Item.class);
 		assertNotNull(createdItem.getId());
 		assertEquals(itemName, createdItem.getName());
+		assertTrue(createdItem.isAvailable());
 
 		Long itemId = createdItem.getId();
 		mockMvc.perform(get("/api/objets").with(httpBasic(username, password)))
@@ -118,6 +121,12 @@ class DonjonMarchandApplicationTests {
 
 		mockMvc.perform(delete("/api/objets/{id}", itemId).with(httpBasic(username, password)))
 				.andExpect(status().isNoContent());
+
+		MvcResult listResult = mockMvc.perform(get("/api/objets").with(httpBasic(username, password)))
+				.andExpect(status().isOk())
+				.andReturn();
+		Item[] items = objectMapper.readValue(listResult.getResponse().getContentAsString(), Item[].class);
+		assertTrue(Arrays.stream(items).anyMatch(item -> itemId.equals(item.getId()) && !item.isAvailable()));
 	}
 
 	private String toJson(Item item) throws Exception {

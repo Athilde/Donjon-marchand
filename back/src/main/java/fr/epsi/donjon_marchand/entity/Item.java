@@ -20,6 +20,8 @@ public class Item {
 
 	private BigDecimal price;
 
+	private boolean available = true;
+
 	protected Item() {
 	}
 
@@ -55,5 +57,13 @@ public class Item {
 
 	public void setPrice(BigDecimal price) {
 		this.price = price;
+	}
+
+	public boolean isAvailable() {
+		return available;
+	}
+
+	public void setAvailable(boolean available) {
+		this.available = available;
 	}
 }
