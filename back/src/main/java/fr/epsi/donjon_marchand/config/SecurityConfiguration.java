@@ -20,7 +20,9 @@ public class SecurityConfiguration {
 		return http
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers("/api/test").hasRole("ADMIN")
+						.requestMatchers("/api/objets", "/api/objets/**").hasAnyRole("ADMIN", "MARCHAND")
 						.anyRequest().authenticated())
+				.csrf(csrf -> csrf.ignoringRequestMatchers("/api/objets", "/api/objets/**")) // Disable CSRF for API endpoints to test in command line
 				.httpBasic(Customizer.withDefaults())
 				.build();
 	}

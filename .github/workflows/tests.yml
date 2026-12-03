@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: back/pom.xml
+
+      - name: Run tests
+        run: mvn -f back/pom.xml test
+        env:
+          USER_SECRET: admin
+          PASSWORD_SECRET: ci-admin-password
+          DRAGAN_PASSWORD: ci-dragan-password
