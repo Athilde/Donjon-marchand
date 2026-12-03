@@ -8,37 +8,37 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
 @Entity
-public class Objet {
+public class Object {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	private String nom;
+	private String name;
 
 	private String description;
 
-	private BigDecimal prix;
+	private BigDecimal price;
 
-	protected Objet() {
+	protected Object() {
 	}
 
-	public Objet(String nom, String description, BigDecimal prix) {
-		this.nom = nom;
+	public Object(String name, String description, BigDecimal price) {
+		this.name = name;
 		this.description = description;
-		this.prix = prix;
+		this.price = price;
 	}
 
 	public Long getId() {
 		return id;
 	}
 
-	public String getNom() {
-		return nom;
+	public String getName() {
+		return name;
 	}
 
-	public void setNom(String nom) {
-		this.nom = nom;
+	public void setName(String name) {
+		this.name = name;
 	}
 
 	public String getDescription() {
@@ -49,11 +49,11 @@ public class Objet {
 		this.description = description;
 	}
 
-	public BigDecimal getPrix() {
-		return prix;
+	public BigDecimal getPrice() {
+		return price;
 	}
 
-	public void setPrix(BigDecimal prix) {
-		this.prix = prix;
+	public void setPrice(BigDecimal price) {
+		this.price = price;
 	}
 }
