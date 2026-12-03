@@ -31,11 +31,14 @@ public class ItemService {
 		item.setName(updatedItem.getName());
 		item.setDescription(updatedItem.getDescription());
 		item.setPrice(updatedItem.getPrice());
+		item.setAvailable(updatedItem.isAvailable());
 		return itemRepository.save(item);
 	}
 
 	public void deleteItem(Long id) {
-		itemRepository.delete(findItemById(id));
+		Item item = findItemById(id);
+		item.setAvailable(false);
+		itemRepository.save(item);
 	}
 
 	private Item findItemById(Long id) {
