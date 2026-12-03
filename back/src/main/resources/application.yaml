@@ -7,4 +7,11 @@ spring:
       password: ${PASSWORD_SECRET}
       roles: ADMIN
 
-server: 9003
+app:
+  security:
+    merchant:
+      name: dragan
+      password: ${DRAGAN_PASSWORD}
+
+server:
+  port: 9003
