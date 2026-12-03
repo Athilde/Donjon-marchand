@@ -13,37 +13,37 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import fr.epsi.donjon_marchand.entity.Object;
-import fr.epsi.donjon_marchand.service.ObjectService;
+import fr.epsi.donjon_marchand.entity.Item;
+import fr.epsi.donjon_marchand.service.ItemService;
 
 @RestController
 @RequestMapping("/api/objets")
-public class ObjectController {
+public class ItemController {
 
-	private final ObjectService objectService;
+	private final ItemService itemService;
 
-	public ObjectController(ObjectService objectService) {
-		this.objectService = objectService;
+	public ItemController(ItemService itemService) {
+		this.itemService = itemService;
 	}
 
 	@GetMapping
-	public List<Object> listObjects() {
-		return objectService.listObjects();
+	public List<Item> listItems() {
+		return itemService.listItems();
 	}
 
 	@PostMapping
-	public ResponseEntity<Object> createObject(@RequestBody Object object) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(objectService.createObject(object));
+	public ResponseEntity<Item> createItem(@RequestBody Item item) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(itemService.createItem(item));
 	}
 
 	@PutMapping("/{id}")
-	public Object updateObject(@PathVariable Long id, @RequestBody Object object) {
-		return objectService.updateObject(id, object);
+	public Item updateItem(@PathVariable Long id, @RequestBody Item item) {
+		return itemService.updateItem(id, item);
 	}
 
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> deleteObject(@PathVariable Long id) {
-		objectService.deleteObject(id);
+	public ResponseEntity<Void> deleteItem(@PathVariable Long id) {
+		itemService.deleteItem(id);
 		return ResponseEntity.noContent().build();
 	}
 }
