@@ -1,4 +1,4 @@
-package fr.epsi.donjon_marchand;
+package fr.epsi.donjon_marchand.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
