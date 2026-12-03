@@ -30,5 +30,5 @@ Points (planning poker) : <1 / 2 / 3 / 5 / 8 / 13>
 ## Définition de terminé
 
 - [ ] Code relu et fusionné via une pull request
-- [ ] Tests écrits et au vert
+- [ ] Tests écrits et au vert, validés par la pipeline
 - [ ] Critères d'acceptation vérifiés

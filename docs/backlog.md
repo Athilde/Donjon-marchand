@@ -1,6 +1,6 @@
 # Backlog — Le Donjon du Marchand
 
-Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous correspond à une issue GitHub.
+Ce fichier est un récapitulatif du backlog.
 
 - **Rôles** : `MARCHAND` (gère la boutique), `AVENTURIER` (passe des commandes)
 - **Objet en vente** : un objet existe dans l'inventaire du marchand et peut être retiré puis remis en vente (champ `enVente`) sans être supprimé
@@ -42,7 +42,7 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoint : `POST /api/objets`
-- Rôle requis : `MARCHAND`
+- Rôle requis : `MARCHAND`, `AVENTURIER`
 
 ## US-02 · Consulter l'étal du marchand
 
@@ -66,7 +66,7 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoints : `GET /api/objets`, `GET /api/objets/{id}`
-- Rôle requis : `ROLE_AVENTURIER` ou `ROLE_MARCHAND`
+- Rôle requis : `AVENTURIER` ou `MARCHAND`
 
 ## US-03 · Modifier un objet
 
@@ -88,7 +88,7 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoint : `PUT /api/objets/{id}`
-- Rôle requis : `ROLE_MARCHAND`
+- Rôle requis : `MARCHAND`
 
 ## US-04 · Supprimer un objet
 
@@ -110,7 +110,7 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoint : `DELETE /api/objets/{id}`
-- Rôle requis : `ROLE_MARCHAND`
+- Rôle requis : `MARCHAND`
 
 ## US-05 · Retirer ou remettre un objet en vente
 
@@ -134,7 +134,7 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoint : `PATCH /api/objets/{id}/vente`, corps `{ "enVente": false }` ou `{ "enVente": true }`
-- Rôle requis : `ROLE_MARCHAND`
+- Rôle requis : `MARCHAND`
 - Modèle : champ `boolean enVente` dans l'entité `Objet`, à `true` par défaut à la création
 
 ## US-06 · Passer une commande
@@ -159,7 +159,7 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoint : `POST /api/commandes`
-- Rôle requis : `ROLE_AVENTURIER`
+- Rôle requis : `AVENTURIER`
 
 ## US-07 · Consulter mes commandes
 
@@ -180,7 +180,7 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoints : `GET /api/commandes`, `GET /api/commandes/{id}`
-- Rôle requis : `ROLE_AVENTURIER` (ses commandes) ou `ROLE_MARCHAND` (toutes)
+- Rôle requis : `AVENTURIER` (ses commandes) ou `MARCHAND` (toutes)
 
 ## US-08 · Traiter une commande
 
@@ -202,7 +202,7 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoint : `PATCH /api/commandes/{id}/statut`
-- Rôle requis : `ROLE_MARCHAND`
+- Rôle requis : `MARCHAND`
 
 ## US-09 · Annuler une commande
 
@@ -223,4 +223,4 @@ Ce fichier est un récapitulatif du backlog. Chaque user story ci-dessous corres
 ### Détails techniques
 
 - Endpoint : `PATCH /api/commandes/{id}/annulation`
-- Rôle requis : `ROLE_AVENTURIER` (propriétaire de la commande)
+- Rôle requis : `AVENTURIER` (propriétaire de la commande)
