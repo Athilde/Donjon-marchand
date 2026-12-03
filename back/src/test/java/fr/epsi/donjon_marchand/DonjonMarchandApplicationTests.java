@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 
-import fr.epsi.donjon_marchand.entity.Object;
+import fr.epsi.donjon_marchand.entity.Item;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -48,25 +48,25 @@ class DonjonMarchandApplicationTests {
 	}
 
 	@Test
-	void anonymousRequestsToObjectsAreUnauthorized() throws Exception {
+	void anonymousRequestsToItemsAreUnauthorized() throws Exception {
 		mockMvc.perform(get("/api/objets"))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(post("/api/objets")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Object("Anonymous", "Test", BigDecimal.ONE))))
+				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE))))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(put("/api/objets/1")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Object("Anonymous", "Test", BigDecimal.ONE))))
+				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE))))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(delete("/api/objets/1"))
 				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
-	void adminAndMerchantCanManageObjects() throws Exception {
-		assertCanManageObjects("admin", "test-admin-password", "Admin item");
-		assertCanManageObjects("dragan", "test-dragan-password", "Merchant item");
+	void adminAndMerchantCanManageItems() throws Exception {
+		assertCanManageItems("admin", "test-admin-password", "Admin item");
+		assertCanManageItems("dragan", "test-dragan-password", "Merchant item");
 	}
 
 	@Test
@@ -80,30 +80,30 @@ class DonjonMarchandApplicationTests {
 	@Test
 	void updatingOrDeletingMissingObjectReturnsNotFound() throws Exception {
 		Long missingId = Long.MAX_VALUE;
-		String objectJson = toJson(new Object("Missing", "Test", BigDecimal.ONE));
+		String itemJson = toJson(new Item("Missing", "Test", BigDecimal.ONE));
 
 		mockMvc.perform(put("/api/objets/{id}", missingId)
 				.with(httpBasic("admin", "test-admin-password"))
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(objectJson))
+				.content(itemJson))
 				.andExpect(status().isNotFound());
 		mockMvc.perform(delete("/api/objets/{id}", missingId)
 				.with(httpBasic("admin", "test-admin-password")))
 				.andExpect(status().isNotFound());
 	}
 
-	private void assertCanManageObjects(String username, String password, String itemName) throws Exception {
+	private void assertCanManageItems(String username, String password, String itemName) throws Exception {
 		MvcResult createResult = mockMvc.perform(post("/api/objets")
 				.with(httpBasic(username, password))
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Object(itemName, "Test item", new BigDecimal("5")))))
+				.content(toJson(new Item(itemName, "Test item", new BigDecimal("5")))))
 				.andExpect(status().isCreated())
 				.andReturn();
-		Object createdObject = objectMapper.readValue(createResult.getResponse().getContentAsString(), Object.class);
-		assertNotNull(createdObject.getId());
-		assertEquals(itemName, createdObject.getName());
+		Item createdItem = objectMapper.readValue(createResult.getResponse().getContentAsString(), Item.class);
+		assertNotNull(createdItem.getId());
+		assertEquals(itemName, createdItem.getName());
 
-		Long itemId = createdObject.getId();
+		Long itemId = createdItem.getId();
 		mockMvc.perform(get("/api/objets").with(httpBasic(username, password)))
 				.andExpect(status().isOk())
 				.andExpect(content().string(Matchers.containsString(itemName)));
@@ -111,7 +111,7 @@ class DonjonMarchandApplicationTests {
 		mockMvc.perform(put("/api/objets/{id}", itemId)
 				.with(httpBasic(username, password))
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Object(itemName + " updated", "Updated test item",
+				.content(toJson(new Item(itemName + " updated", "Updated test item",
 						new BigDecimal("10")))))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.name").value(itemName + " updated"));
@@ -120,8 +120,8 @@ class DonjonMarchandApplicationTests {
 				.andExpect(status().isNoContent());
 	}
 
-	private String toJson(Object object) throws Exception {
-		return objectMapper.writeValueAsString(object);
+	private String toJson(Item item) throws Exception {
+		return objectMapper.writeValueAsString(item);
 	}
 
 }

@@ -8,7 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
 @Entity
-public class Object {
+public class Item {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -20,10 +20,10 @@ public class Object {
 
 	private BigDecimal price;
 
-	protected Object() {
+	protected Item() {
 	}
 
-	public Object(String name, String description, BigDecimal price) {
+	public Item(String name, String description, BigDecimal price) {
 		this.name = name;
 		this.description = description;
 		this.price = price;
