@@ -6,6 +6,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 
 @Entity
 public class Item {
@@ -20,15 +22,18 @@ public class Item {
 
 	private BigDecimal price;
 
+	private int stock;
+
 	private boolean available = true;
 
 	protected Item() {
 	}
 
-	public Item(String name, String description, BigDecimal price) {
+	public Item(String name, String description, BigDecimal price, int stock) {
 		this.name = name;
 		this.description = description;
 		this.price = price;
+		this.stock = stock;
 	}
 
 	public Long getId() {
@@ -59,11 +64,30 @@ public class Item {
 		this.price = price;
 	}
 
+	public int getStock() {
+		return stock;
+	}
+
+	public void setStock(int stock) {
+		this.stock = stock;
+		if (stock <= 0) {
+			this.available = false;
+		}
+	}
+
 	public boolean isAvailable() {
 		return available;
 	}
 
 	public void setAvailable(boolean available) {
 		this.available = available;
+	}
+
+	@PrePersist
+	@PreUpdate
+	private void updateAvailability() {
+		if (stock <= 0) {
+			available = false;
+		}
 	}
 }
