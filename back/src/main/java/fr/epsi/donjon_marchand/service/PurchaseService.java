@@ -4,10 +4,7 @@ import fr.epsi.donjon_marchand.dto.CreatePurchaseRequest;
 import fr.epsi.donjon_marchand.dto.PurchaseLineRequest;
 import fr.epsi.donjon_marchand.entity.Item;
 import fr.epsi.donjon_marchand.entity.Purchase;
-import fr.epsi.donjon_marchand.exception.InsufficientStockException;
-import fr.epsi.donjon_marchand.exception.ItemNotAvalaibleException;
-import fr.epsi.donjon_marchand.exception.ItemNotFoundException;
-import fr.epsi.donjon_marchand.exception.PurchaseNotFoundException;
+import fr.epsi.donjon_marchand.exception.*;
 import fr.epsi.donjon_marchand.repository.ItemRepository;
 import fr.epsi.donjon_marchand.repository.PurchaseRepository;
 import org.springframework.stereotype.Service;
@@ -36,6 +33,10 @@ public class PurchaseService {
 
             if(!item.isAvailable()) {
                 throw new ItemNotAvalaibleException(item.getName());
+            }
+
+            if(purchaseLine.quantity() <= 0) {
+                throw new InsufficientQuantityPurchasedException("La quantité commandée doit être supérieure à 0.");
             }
 
             if(item.getStock() < purchaseLine.quantity()) {
