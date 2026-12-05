@@ -2,6 +2,7 @@ package fr.epsi.donjon_marchand;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -27,6 +28,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 
 import fr.epsi.donjon_marchand.entity.Item;
+import fr.epsi.donjon_marchand.dto.CreatePurchaseRequest;
+import fr.epsi.donjon_marchand.dto.PurchaseLineRequest;
+import fr.epsi.donjon_marchand.exception.InsufficientQuantityPurchasedException;
+import fr.epsi.donjon_marchand.exception.InsufficientStockException;
+import fr.epsi.donjon_marchand.exception.ItemNotAvalaibleException;
+import fr.epsi.donjon_marchand.exception.ItemNotFoundException;
+import fr.epsi.donjon_marchand.repository.ItemRepository;
+import fr.epsi.donjon_marchand.service.PurchaseService;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -44,6 +53,12 @@ class DonjonMarchandApplicationTests {
 
 	@Autowired
 	private ObjectMapper objectMapper;
+
+	@Autowired
+	private ItemRepository itemRepository;
+
+	@Autowired
+	private PurchaseService purchaseService;
 
 	@Test
 	void contextLoads() {
@@ -115,6 +130,71 @@ class DonjonMarchandApplicationTests {
 				.andExpect(jsonPath("$.available").value(false));
 	}
 
+	@Test
+	void creatingPurchaseReturnsDetailsAndDecrementsStock() throws Exception {
+		Item item = saveItem("Purchase potion", new BigDecimal("5.00"), 10);
+		String request = objectMapper.writeValueAsString(
+				new CreatePurchaseRequest(Arrays.asList(new PurchaseLineRequest(item.getId(), 2))));
+
+		MvcResult createResult = mockMvc.perform(post("/api/commandes")
+				.with(httpBasic("admin", "test-admin-password"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(request))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.idPurchase").isNumber())
+				.andExpect(jsonPath("$.status").value("PENDING"))
+				.andExpect(jsonPath("$.purchaseLines[0].itemId").value(item.getId()))
+				.andExpect(jsonPath("$.purchaseLines[0].quantity").value(2))
+				.andExpect(jsonPath("$.purchaseLines[0].unitPrice").value(5.0))
+				.andExpect(jsonPath("$.totalPrice").value(10.0))
+				.andReturn();
+
+		Long purchaseId = objectMapper.readTree(createResult.getResponse().getContentAsString())
+				.get("idPurchase").asLong();
+		assertEquals(8, itemRepository.findById(item.getId()).orElseThrow().getStock());
+
+		mockMvc.perform(get("/api/commandes")
+				.with(httpBasic("admin", "test-admin-password")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.idPurchase == " + purchaseId + ")]").exists());
+
+		mockMvc.perform(get("/api/commandes/{id}", purchaseId)
+				.with(httpBasic("dragan", "test-dragan-password")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.idPurchase").value(purchaseId))
+				.andExpect(jsonPath("$.totalPrice").value(10.0));
+	}
+
+	@Test
+	void anonymousCannotAccessPurchases() throws Exception {
+		mockMvc.perform(get("/api/commandes"))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/commandes")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"purchaseLines\":[]}"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void purchaseServiceRejectsInvalidQuantityUnavailableItemsAndMissingItems() {
+		Item item = saveItem("Purchase validation", BigDecimal.ONE, 5);
+
+		assertThrows(InsufficientQuantityPurchasedException.class,
+				() -> purchaseService.createPurchase(purchaseRequest(item.getId(), 0)));
+		assertThrows(InsufficientQuantityPurchasedException.class,
+				() -> purchaseService.createPurchase(purchaseRequest(item.getId(), -1)));
+		assertThrows(InsufficientStockException.class,
+				() -> purchaseService.createPurchase(purchaseRequest(item.getId(), 6)));
+		assertEquals(5, itemRepository.findById(item.getId()).orElseThrow().getStock());
+
+		item.setAvailable(false);
+		itemRepository.saveAndFlush(item);
+		assertThrows(ItemNotAvalaibleException.class,
+				() -> purchaseService.createPurchase(purchaseRequest(item.getId(), 1)));
+		assertThrows(ItemNotFoundException.class,
+				() -> purchaseService.createPurchase(purchaseRequest(Long.MAX_VALUE, 1)));
+	}
+
 	private void assertCanManageItems(String username, String password, String itemName) throws Exception {
 		MvcResult createResult = mockMvc.perform(post("/api/objets")
 				.with(httpBasic(username, password))
@@ -152,6 +232,14 @@ class DonjonMarchandApplicationTests {
 
 	private String toJson(Item item) throws Exception {
 		return objectMapper.writeValueAsString(item);
+	}
+
+	private Item saveItem(String name, BigDecimal price, int stock) {
+		return itemRepository.saveAndFlush(new Item(name, "Test purchase item", price, stock));
+	}
+
+	private CreatePurchaseRequest purchaseRequest(Long itemId, int quantity) {
+		return new CreatePurchaseRequest(Arrays.asList(new PurchaseLineRequest(itemId, quantity)));
 	}
 
 }
