@@ -21,8 +21,11 @@ public class SecurityConfiguration {
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers("/api/test").hasRole("ADMIN")
 						.requestMatchers("/api/objets", "/api/objets/**").hasAnyRole("ADMIN", "MARCHAND")
+						.requestMatchers("/api/commandes", "/api/commandes/**").hasAnyRole("ADMIN", "MARCHAND")
 						.anyRequest().authenticated())
-				.csrf(csrf -> csrf.ignoringRequestMatchers("/api/objets", "/api/objets/**")) // Disable CSRF for API endpoints to test in command line
+				.csrf(csrf -> csrf.ignoringRequestMatchers(
+						"/api/objets", "/api/objets/**",
+						"/api/commandes", "/api/commandes/**")) // Disable CSRF for API endpoints to test in command line
 				.httpBasic(Customizer.withDefaults())
 				.build();
 	}
