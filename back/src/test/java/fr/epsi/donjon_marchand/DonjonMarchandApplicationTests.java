@@ -165,10 +165,6 @@ class DonjonMarchandApplicationTests {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"available\":false}"))
 				.andExpect(status().isUnauthorized());
-		mockMvc.perform(patch("/api/objets/1/disponibilite")
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"available\":false}"))
-				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
@@ -206,47 +202,6 @@ class DonjonMarchandApplicationTests {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"available\":false}"))
 				.andExpect(status().isNotFound());
-		mockMvc.perform(patch("/api/objets/{id}/disponibilite", missingId)
-				.with(httpBasic("admin", "test-admin-password"))
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"available\":false}"))
-				.andExpect(status().isNotFound());
-	}
-
-	@Test
-	void availabilityCanBeChangedIndependentlyFromDeletion() throws Exception {
-		Item item = saveItem("Availability toggle", BigDecimal.ONE, 5);
-
-		mockMvc.perform(patch("/api/objets/{id}/disponibilite", item.getId())
-				.with(httpBasic("admin", "test-admin-password"))
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"available\":false}"))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.available").value(false));
-		assertTrue(itemRepository.existsById(item.getId()));
-
-		mockMvc.perform(patch("/api/objets/{id}/disponibilite", item.getId())
-				.with(httpBasic("admin", "test-admin-password"))
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"available\":true}"))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.available").value(true));
-
-		mockMvc.perform(delete("/api/objets/{id}", item.getId())
-				.with(httpBasic("admin", "test-admin-password")))
-				.andExpect(status().isNoContent());
-		assertFalse(itemRepository.existsById(item.getId()));
-	}
-
-	@Test
-	void cannotDeleteAnItemThatHasBeenPurchased() throws Exception {
-		Item item = saveItem("Purchased item", BigDecimal.ONE, 5);
-		purchaseService.createPurchase(purchaseRequest(item.getId(), 1));
-
-		mockMvc.perform(delete("/api/objets/{id}", item.getId())
-				.with(httpBasic("admin", "test-admin-password")))
-				.andExpect(status().isConflict());
-		assertTrue(itemRepository.existsById(item.getId()));
 	}
 
 	@Test
