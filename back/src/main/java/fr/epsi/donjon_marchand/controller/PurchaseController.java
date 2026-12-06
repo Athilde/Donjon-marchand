@@ -9,6 +9,7 @@ import fr.epsi.donjon_marchand.service.PurchaseService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -23,7 +24,7 @@ public class PurchaseController {
     }
 
     @PostMapping
-    public ResponseEntity<PurchaseResponse> createPurchase(@RequestBody CreatePurchaseRequest request){
+    public ResponseEntity<PurchaseResponse> createPurchase(@Valid @RequestBody CreatePurchaseRequest request){
         Purchase purchase = purchaseService.createPurchase(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(purchase));
     }

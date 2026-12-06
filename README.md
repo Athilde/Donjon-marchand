@@ -2,6 +2,9 @@
 
 Application de boutique avec un backend REST en Java 25 / Spring Boot et un frontend React.
 
+Les DTO de création du backend sont validés avec Bean Validation. Les erreurs API
+sont renvoyées en JSON avec un champ `message`.
+
 ## Prérequis
 
 - Java 25
