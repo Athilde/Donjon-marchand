@@ -10,6 +10,8 @@ le backend et le frontend :
   Dragan avec le rôle `MARCHAND`.
 - Protection d'une route de test et vérification des réponses `401`
   (utilisateur non authentifié) et `403` (rôle insuffisant).
+- Vérifications manuelles de sécurité : une requête sans session est rejetée
+  : `401`, une requête sans jeton CSRF est rejetée, et CORS bloque l'accès à la réponse depuis une origine non autorisée.
 - Développement du catalogue d'objets : repository, service et contrôleur REST
   pour lister, créer, modifier et supprimer (`GET`, `POST`, `PUT`, `DELETE`).
 - Modélisation des commandes et de leurs lignes, puis réalisation du repository, du service et du contrôleur REST. La création et la consultation renvoient la commande avec ses lignes dans le JSON.
