@@ -52,3 +52,4 @@ Le front est disponible sur `http://localhost:5500`.
 - **React Router** : navigation entre la connexion (`/` ou `/login`) et le catalogue (`/catalog`).
 - **Vite** : serveur de développement et création du build de production (`npm run build`).
 - **BEM** : convention de nommage des classes CSS, organisée en blocs, éléments et modificateurs.
+- **Session et CSRF** : le navigateur transmet le cookie de session grâce à `credentials: "include"`. `apiFetch` demande un jeton CSRF et l'ajoute à chaque requête qui modifie des données.

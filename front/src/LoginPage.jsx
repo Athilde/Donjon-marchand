@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-const apiUrl = "http://localhost:9003";
+import { apiFetch } from "./api.js";
 
 export default function LoginPage() {
   const [message, setMessage] = useState("");
@@ -13,18 +12,10 @@ export default function LoginPage() {
 
     try {
       const form = event.currentTarget;
-      const csrfResponse = await fetch(`${apiUrl}/csrf`, {
-        credentials: "include"
-      });
-      if (!csrfResponse.ok) throw new Error("Impossible de récupérer le jeton CSRF.");
-
-      const { token, headerName } = await csrfResponse.json();
-      const response = await fetch(`${apiUrl}/login`, {
+      const response = await apiFetch("/login", {
         method: "POST",
-        credentials: "include",
         headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          [headerName]: token
+          "Content-Type": "application/x-www-form-urlencoded"
         },
         body: new URLSearchParams(new FormData(form))
       });

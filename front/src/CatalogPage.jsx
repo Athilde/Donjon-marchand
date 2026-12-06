@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-
-const apiUrl = "http://localhost:9003";
+import { apiFetch } from "./api.js";
 
 function createItemCard(item) {
   return (
@@ -23,9 +22,7 @@ export default function CatalogPage() {
   useEffect(() => {
     async function loadItems() {
       try {
-        const response = await fetch(`${apiUrl}/api/objets`, {
-          credentials: "include"
-        });
+        const response = await apiFetch("/api/objets");
 
         if (response.status === 401 || response.status === 403) {
           throw new Error("Please log in to view the catalog.");

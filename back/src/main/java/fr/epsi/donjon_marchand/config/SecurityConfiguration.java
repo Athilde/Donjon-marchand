@@ -33,9 +33,7 @@ public class SecurityConfiguration {
 						.requestMatchers("/api/objets", "/api/objets/**").hasAnyRole("ADMIN", "MARCHAND")
 						.requestMatchers("/api/commandes", "/api/commandes/**").hasAnyRole("ADMIN", "MARCHAND")
 						.anyRequest().authenticated())
-				.csrf(csrf -> csrf.ignoringRequestMatchers(
-						"/api/objets", "/api/objets/**",
-						"/api/commandes", "/api/commandes/**")
+				.csrf(csrf -> csrf
 						.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
 						.csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
 				.formLogin(form -> form
@@ -52,7 +50,7 @@ public class SecurityConfiguration {
 	CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
 		configuration.setAllowedOrigins(List.of("http://localhost:5500"));
-		configuration.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
 		configuration.setAllowCredentials(true);
 
