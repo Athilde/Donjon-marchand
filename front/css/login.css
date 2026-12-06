@@ -1,11 +1,11 @@
-.page {
+.login {
   display: grid;
   min-height: 100vh;
   place-items: center;
   padding: 24px 16px;
 }
 
-.login-card {
+.login__card {
   width: min(100%, 420px);
   padding: clamp(28px, 7vw, 44px);
   border: 1px solid #3c2c56;
@@ -14,23 +14,23 @@
   box-shadow: 0 24px 70px rgb(0 0 0 / 40%);
 }
 
-.intro {
+.login__intro {
   margin-bottom: 28px;
 }
 
-form {
+.login__form {
   display: grid;
   gap: 10px;
 }
 
-label {
+.login__label {
   margin-top: 8px;
   color: #e2d9f1;
   font-size: 13px;
   font-weight: 600;
 }
 
-input {
+.login__input {
   width: 100%;
   min-height: 46px;
   padding: 0 13px;
@@ -42,16 +42,16 @@ input {
   font: inherit;
 }
 
-input::placeholder {
+.login__input::placeholder {
   color: #857995;
 }
 
-input:focus {
+.login__input:focus {
   border-color: #a68ae0;
   box-shadow: 0 0 0 3px rgb(166 138 224 / 18%);
 }
 
-button {
+.login__submit {
   display: flex;
   min-height: 48px;
   align-items: center;
@@ -68,16 +68,16 @@ button {
   font-weight: 650;
 }
 
-button:hover {
+.login__submit:hover {
   background: #9275ce;
 }
 
-button:focus-visible {
+.login__submit:focus-visible {
   outline: 3px solid #c5b2f3;
   outline-offset: 3px;
 }
 
-.message {
+.login__message {
   min-height: 18px;
   margin: 2px 0 0;
   color: #ff9aaf;

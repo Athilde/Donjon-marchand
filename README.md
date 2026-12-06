@@ -51,3 +51,4 @@ Le front est disponible sur `http://localhost:5500`.
 - **React** : création des pages et de l'interface.
 - **React Router** : navigation entre la connexion (`/` ou `/login`) et le catalogue (`/catalog`).
 - **Vite** : serveur de développement et création du build de production (`npm run build`).
+- **BEM** : convention de nommage des classes CSS, organisée en blocs, éléments et modificateurs.

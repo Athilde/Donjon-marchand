@@ -37,16 +37,17 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="page">
-      <section className="login-card" aria-labelledby="page-title">
-        <div className="intro">
-          <h1 id="page-title">Connexion</h1>
+    <main className="login">
+      <section className="login__card" aria-labelledby="page-title">
+        <div className="login__intro">
+          <h1 className="login__title" id="page-title">Connexion</h1>
           <p className="description">Connectez-vous pour retrouver votre comptoir et vos aventures.</p>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="username">Nom d'utilisateur</label>
+        <form className="login__form" onSubmit={handleSubmit}>
+          <label className="login__label" htmlFor="username">Nom d'utilisateur</label>
           <input
+            className="login__input"
             id="username"
             name="username"
             autoComplete="username"
@@ -54,8 +55,9 @@ export default function LoginPage() {
             required
           />
 
-          <label htmlFor="password">Mot de passe</label>
+          <label className="login__label" htmlFor="password">Mot de passe</label>
           <input
+            className="login__input"
             id="password"
             name="password"
             type="password"
@@ -64,8 +66,10 @@ export default function LoginPage() {
             required
           />
 
-          <button type="submit">Se connecter <span aria-hidden="true">→</span></button>
-          <p className="message" role="status" aria-live="polite">{message}</p>
+          <button className="login__submit" type="submit">
+            Se connecter <span aria-hidden="true">→</span>
+          </button>
+          <p className="login__message" role="status" aria-live="polite">{message}</p>
         </form>
       </section>
     </main>
