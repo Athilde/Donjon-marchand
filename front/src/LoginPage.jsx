@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch } from "./api.js";
+import { apiFetch, getApiErrorMessage } from "./api.js";
 
 export default function LoginPage() {
   const [message, setMessage] = useState("");
@@ -20,7 +20,12 @@ export default function LoginPage() {
         body: new URLSearchParams(new FormData(form))
       });
 
-      if (!response.ok) throw new Error("Nom d'utilisateur ou mot de passe incorrect.");
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(
+          response,
+          "Nom d'utilisateur ou mot de passe incorrect."
+        ));
+      }
       navigate("/catalog");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Une erreur est survenue.");

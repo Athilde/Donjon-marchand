@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiFetch } from "./api.js";
+import { apiFetch, getApiErrorMessage } from "./api.js";
 
 function createItemCard(item) {
   return (
@@ -28,7 +28,10 @@ export default function CatalogPage() {
           throw new Error("Please log in to view the catalog.");
         }
         if (!response.ok) {
-          throw new Error(`Could not load the catalog (${response.status}).`);
+          throw new Error(await getApiErrorMessage(
+            response,
+            `Could not load the catalog (${response.status}).`
+          ));
         }
 
         const result = await response.json();

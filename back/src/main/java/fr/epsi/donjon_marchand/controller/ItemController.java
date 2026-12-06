@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.validation.Valid;
 import fr.epsi.donjon_marchand.entity.Item;
+import fr.epsi.donjon_marchand.dto.CreateItemRequest;
 import fr.epsi.donjon_marchand.dto.UpdateItemAvailabilityRequest;
 import fr.epsi.donjon_marchand.service.ItemService;
 
@@ -35,7 +37,8 @@ public class ItemController {
 	}
 
 	@PostMapping
-	public ResponseEntity<Item> createItem(@RequestBody Item item) {
+	public ResponseEntity<Item> createItem(@Valid @RequestBody CreateItemRequest request) {
+		Item item = new Item(request.name(), request.description(), request.price(), request.stock());
 		return ResponseEntity.status(HttpStatus.CREATED).body(itemService.createItem(item));
 	}
 
