@@ -35,6 +35,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 
 import fr.epsi.donjon_marchand.entity.Item;
+import fr.epsi.donjon_marchand.dto.CreateItemRequest;
 import fr.epsi.donjon_marchand.dto.CreatePurchaseRequest;
 import fr.epsi.donjon_marchand.dto.PurchaseLineRequest;
 import fr.epsi.donjon_marchand.exception.InsufficientQuantityPurchasedException;
@@ -151,7 +152,7 @@ class DonjonMarchandApplicationTests {
 		mockMvc.perform(post("/api/objets")
 				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE, 1))))
+				.content(createItemJson("Anonymous", "Test", BigDecimal.ONE, 1)))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(put("/api/objets/1")
 				.with(csrfToken())
@@ -191,7 +192,8 @@ class DonjonMarchandApplicationTests {
 				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(itemJson))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.message").exists());
 		mockMvc.perform(delete("/api/objets/{id}", missingId)
 				.with(httpBasic("admin", "test-admin-password"))
 				.with(csrfToken()))
@@ -250,7 +252,7 @@ class DonjonMarchandApplicationTests {
 				.with(httpBasic("admin", "test-admin-password"))
 				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Item("Out of stock", "Test item", BigDecimal.ONE, 5))))
+				.content(createItemJson("Out of stock", "Test item", BigDecimal.ONE, 5)))
 				.andExpect(status().isCreated())
 				.andReturn();
 		Item createdItem = objectMapper.readValue(createResult.getResponse().getContentAsString(), Item.class);
@@ -304,6 +306,38 @@ class DonjonMarchandApplicationTests {
 	}
 
 	@Test
+	void invalidCreateItemFieldsReturnJsonValidationMessage() throws Exception {
+		mockMvc.perform(post("/api/objets")
+				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\" \",\"price\":null,\"stock\":null}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message", Matchers.containsString("name")))
+				.andExpect(jsonPath("$.message", Matchers.containsString("price")));
+	}
+
+	@Test
+	void invalidPurchaseLinesReturnJsonValidationMessage() throws Exception {
+		mockMvc.perform(post("/api/commandes")
+				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"purchaseLines\":[]}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message", Matchers.containsString("purchaseLines")));
+
+		mockMvc.perform(post("/api/commandes")
+				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"purchaseLines\":[{\"itemId\":null,\"quantity\":null}]}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message", Matchers.containsString("itemId")))
+				.andExpect(jsonPath("$.message", Matchers.containsString("quantity")));
+	}
+
+	@Test
 	void anonymousCannotAccessPurchases() throws Exception {
 		mockMvc.perform(get("/api/commandes"))
 				.andExpect(status().isUnauthorized());
@@ -339,7 +373,7 @@ class DonjonMarchandApplicationTests {
 				.with(httpBasic(username, password))
 				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(toJson(new Item(itemName, "Test item", new BigDecimal("5"), 5))))
+				.content(createItemJson(itemName, "Test item", new BigDecimal("5"), 5)))
 				.andExpect(status().isCreated())
 				.andReturn();
 		Item createdItem = objectMapper.readValue(createResult.getResponse().getContentAsString(), Item.class);
@@ -379,6 +413,10 @@ class DonjonMarchandApplicationTests {
 
 	private String toJson(Item item) throws Exception {
 		return objectMapper.writeValueAsString(item);
+	}
+
+	private String createItemJson(String name, String description, BigDecimal price, int stock) throws Exception {
+		return objectMapper.writeValueAsString(new CreateItemRequest(name, description, price, stock));
 	}
 
 	private Item saveItem(String name, BigDecimal price, int stock) {
