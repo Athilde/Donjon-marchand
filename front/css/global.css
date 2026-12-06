@@ -1,0 +1,31 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #f3edff;
+  background: #100b18;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: radial-gradient(ellipse at top, #2b1d42, #100b18 65%);
+}
+
+h1 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: clamp(32px, 8vw, 40px);
+  font-weight: 500;
+}
+
+.description {
+  margin: 12px 0 0;
+  color: #b7acc9;
+  font-size: 14px;
+  line-height: 1.6;
+}
