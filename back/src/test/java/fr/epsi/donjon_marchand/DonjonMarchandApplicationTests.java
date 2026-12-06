@@ -8,13 +8,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import tools.jackson.databind.ObjectMapper;
@@ -64,6 +67,58 @@ class DonjonMarchandApplicationTests {
 
 	@Test
 	void contextLoads() {
+	}
+
+	@Test
+	void loginCreatesSessionUsingCsrfTokenFromFrontendOrigin() throws Exception {
+		String frontendOrigin = "http://localhost:5500";
+		mockMvc.perform(options("/login")
+				.header("Origin", frontendOrigin)
+				.header("Access-Control-Request-Method", "POST")
+				.header("Access-Control-Request-Headers", "x-xsrf-token"))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Access-Control-Allow-Origin", frontendOrigin))
+				.andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+		MvcResult csrfResult = mockMvc.perform(get("/csrf")
+				.header("Origin", frontendOrigin))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Access-Control-Allow-Origin", frontendOrigin))
+				.andReturn();
+
+		var csrf = objectMapper.readTree(csrfResult.getResponse().getContentAsString());
+		Cookie csrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
+		assertNotNull(csrfCookie);
+
+		MvcResult loginResult = mockMvc.perform(post("/login")
+				.header("Origin", frontendOrigin)
+				.cookie(csrfCookie)
+				.header(csrf.get("headerName").asText(), csrf.get("token").asText())
+				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+				.param("username", "admin")
+				.param("password", "test-admin-password"))
+				.andExpect(status().isOk())
+				.andReturn();
+		assertNotNull(loginResult.getRequest().getSession(false));
+	}
+
+	@Test
+	void invalidLoginReturnsUnauthorizedWithoutBasicAuthChallenge() throws Exception {
+		MvcResult csrfResult = mockMvc.perform(get("/csrf"))
+				.andExpect(status().isOk())
+				.andReturn();
+		var csrf = objectMapper.readTree(csrfResult.getResponse().getContentAsString());
+		Cookie csrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
+		assertNotNull(csrfCookie);
+
+		mockMvc.perform(post("/login")
+				.cookie(csrfCookie)
+				.header(csrf.get("headerName").asText(), csrf.get("token").asText())
+				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+				.param("username", "admin")
+				.param("password", "wrong-password"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(header().doesNotExist("WWW-Authenticate"));
 	}
 
 	@Test
