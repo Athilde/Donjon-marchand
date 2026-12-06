@@ -1,6 +1,7 @@
 package fr.epsi.donjon_marchand;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,6 +9,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -78,6 +80,10 @@ class DonjonMarchandApplicationTests {
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(delete("/api/objets/1"))
 				.andExpect(status().isUnauthorized());
+		mockMvc.perform(patch("/api/objets/1/disponibilite")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"available\":false}"))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
@@ -107,6 +113,47 @@ class DonjonMarchandApplicationTests {
 		mockMvc.perform(delete("/api/objets/{id}", missingId)
 				.with(httpBasic("admin", "test-admin-password")))
 				.andExpect(status().isNotFound());
+		mockMvc.perform(patch("/api/objets/{id}/disponibilite", missingId)
+				.with(httpBasic("admin", "test-admin-password"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"available\":false}"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void availabilityCanBeChangedIndependentlyFromDeletion() throws Exception {
+		Item item = saveItem("Availability toggle", BigDecimal.ONE, 5);
+
+		mockMvc.perform(patch("/api/objets/{id}/disponibilite", item.getId())
+				.with(httpBasic("admin", "test-admin-password"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"available\":false}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.available").value(false));
+		assertTrue(itemRepository.existsById(item.getId()));
+
+		mockMvc.perform(patch("/api/objets/{id}/disponibilite", item.getId())
+				.with(httpBasic("admin", "test-admin-password"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"available\":true}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.available").value(true));
+
+		mockMvc.perform(delete("/api/objets/{id}", item.getId())
+				.with(httpBasic("admin", "test-admin-password")))
+				.andExpect(status().isNoContent());
+		assertFalse(itemRepository.existsById(item.getId()));
+	}
+
+	@Test
+	void cannotDeleteAnItemThatHasBeenPurchased() throws Exception {
+		Item item = saveItem("Purchased item", BigDecimal.ONE, 5);
+		purchaseService.createPurchase(purchaseRequest(item.getId(), 1));
+
+		mockMvc.perform(delete("/api/objets/{id}", item.getId())
+				.with(httpBasic("admin", "test-admin-password")))
+				.andExpect(status().isConflict());
+		assertTrue(itemRepository.existsById(item.getId()));
 	}
 
 	@Test
@@ -220,14 +267,17 @@ class DonjonMarchandApplicationTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.name").value(itemName + " updated"));
 
+		mockMvc.perform(patch("/api/objets/{id}/disponibilite", itemId)
+				.with(httpBasic(username, password))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"available\":false}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.available").value(false));
+
 		mockMvc.perform(delete("/api/objets/{id}", itemId).with(httpBasic(username, password)))
 				.andExpect(status().isNoContent());
 
-		MvcResult listResult = mockMvc.perform(get("/api/objets").with(httpBasic(username, password)))
-				.andExpect(status().isOk())
-				.andReturn();
-		Item[] items = objectMapper.readValue(listResult.getResponse().getContentAsString(), Item[].class);
-		assertTrue(Arrays.stream(items).anyMatch(item -> itemId.equals(item.getId()) && !item.isAvailable()));
+		assertFalse(itemRepository.existsById(itemId));
 	}
 
 	private String toJson(Item item) throws Exception {
