@@ -5,10 +5,10 @@ const apiUrl = "http://localhost:9003";
 function createItemCard(item) {
   return (
     <article className="item-card" key={item.id}>
-      <h2>{item.name}</h2>
-      <p className="item-description">{item.description || "No description."}</p>
-      <p className="item-price">{item.price} gp</p>
-      <p className="item-details">
+      <h2 className="item-card__name">{item.name}</h2>
+      <p className="item-card__description">{item.description || "No description."}</p>
+      <p className="item-card__price">{item.price} gp</p>
+      <p className="item-card__details">
         {item.stock} in stock · {item.available ? "Available" : "Unavailable"}
       </p>
     </article>
@@ -49,16 +49,17 @@ export default function CatalogPage() {
   }, []);
 
   return (
-    <main className="catalog-page">
-      <header className="catalog-header">
-        <h1>Catalog</h1>
+    <main className="catalog">
+      <header className="catalog__header">
+        <h1 className="catalog__title">Catalog</h1>
         <p className="description">Items available in the shop</p>
       </header>
 
-      <p className={`catalog-message${hasError ? " error" : ""}`} role="status" aria-live="polite">
+      <p className={`catalog__message${hasError ? " catalog__message--error" : ""}`}
+        role="status" aria-live="polite">
         {message}
       </p>
-      <section className="items-grid" aria-label="Item list">
+      <section className="catalog__items" aria-label="Item list">
         {items.map(createItemCard)}
       </section>
     </main>
