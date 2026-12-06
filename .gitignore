@@ -37,3 +37,7 @@ build/
 
 ### Secret ###
 .env
+
+### Frontend ###
+front/node_modules/
+front/dist/
