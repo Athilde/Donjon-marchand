@@ -8,13 +8,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import tools.jackson.databind.ObjectMapper;
@@ -26,6 +29,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 
@@ -67,20 +72,96 @@ class DonjonMarchandApplicationTests {
 	}
 
 	@Test
+	void loginCreatesSessionUsingCsrfTokenFromFrontendOrigin() throws Exception {
+		String frontendOrigin = "http://localhost:5500";
+		mockMvc.perform(options("/login")
+				.header("Origin", frontendOrigin)
+				.header("Access-Control-Request-Method", "POST")
+				.header("Access-Control-Request-Headers", "x-xsrf-token"))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Access-Control-Allow-Origin", frontendOrigin))
+				.andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+		MvcResult csrfResult = mockMvc.perform(get("/csrf")
+				.header("Origin", frontendOrigin))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Access-Control-Allow-Origin", frontendOrigin))
+				.andReturn();
+
+		var csrf = objectMapper.readTree(csrfResult.getResponse().getContentAsString());
+		Cookie csrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
+		assertNotNull(csrfCookie);
+
+		MvcResult loginResult = mockMvc.perform(post("/login")
+				.header("Origin", frontendOrigin)
+				.cookie(csrfCookie)
+				.header(csrf.get("headerName").asText(), csrf.get("token").asText())
+				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+				.param("username", "admin")
+				.param("password", "test-admin-password"))
+				.andExpect(status().isOk())
+				.andReturn();
+		MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
+		assertNotNull(session);
+		mockMvc.perform(get("/api/objets").session(session))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void itemMutationRequiresCsrfToken() throws Exception {
+		String itemJson = toJson(new Item("CSRF protected", "Test item", BigDecimal.ONE, 1));
+
+		mockMvc.perform(post("/api/objets")
+				.with(httpBasic("admin", "test-admin-password"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(itemJson))
+				.andExpect(status().isForbidden());
+
+		mockMvc.perform(post("/api/objets")
+				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(itemJson))
+				.andExpect(status().isCreated());
+	}
+
+	@Test
+	void invalidLoginReturnsUnauthorizedWithoutBasicAuthChallenge() throws Exception {
+		MvcResult csrfResult = mockMvc.perform(get("/csrf"))
+				.andExpect(status().isOk())
+				.andReturn();
+		var csrf = objectMapper.readTree(csrfResult.getResponse().getContentAsString());
+		Cookie csrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
+		assertNotNull(csrfCookie);
+
+		mockMvc.perform(post("/login")
+				.cookie(csrfCookie)
+				.header(csrf.get("headerName").asText(), csrf.get("token").asText())
+				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+				.param("username", "admin")
+				.param("password", "wrong-password"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(header().doesNotExist("WWW-Authenticate"));
+	}
+
+	@Test
 	void anonymousRequestsToItemsAreUnauthorized() throws Exception {
 		mockMvc.perform(get("/api/objets"))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(post("/api/objets")
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE, 1))))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(put("/api/objets/1")
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(toJson(new Item("Anonymous", "Test", BigDecimal.ONE, 1))))
 				.andExpect(status().isUnauthorized());
-		mockMvc.perform(delete("/api/objets/1"))
+		mockMvc.perform(delete("/api/objets/1").with(csrfToken()))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(patch("/api/objets/1/disponibilite")
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"available\":false}"))
 				.andExpect(status().isUnauthorized());
@@ -107,14 +188,17 @@ class DonjonMarchandApplicationTests {
 
 		mockMvc.perform(put("/api/objets/{id}", missingId)
 				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(itemJson))
 				.andExpect(status().isNotFound());
 		mockMvc.perform(delete("/api/objets/{id}", missingId)
-				.with(httpBasic("admin", "test-admin-password")))
+				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken()))
 				.andExpect(status().isNotFound());
 		mockMvc.perform(patch("/api/objets/{id}/disponibilite", missingId)
 				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"available\":false}"))
 				.andExpect(status().isNotFound());
@@ -126,6 +210,7 @@ class DonjonMarchandApplicationTests {
 
 		mockMvc.perform(patch("/api/objets/{id}/disponibilite", item.getId())
 				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"available\":false}"))
 				.andExpect(status().isOk())
@@ -134,13 +219,15 @@ class DonjonMarchandApplicationTests {
 
 		mockMvc.perform(patch("/api/objets/{id}/disponibilite", item.getId())
 				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"available\":true}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.available").value(true));
 
 		mockMvc.perform(delete("/api/objets/{id}", item.getId())
-				.with(httpBasic("admin", "test-admin-password")))
+				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken()))
 				.andExpect(status().isNoContent());
 		assertFalse(itemRepository.existsById(item.getId()));
 	}
@@ -151,7 +238,8 @@ class DonjonMarchandApplicationTests {
 		purchaseService.createPurchase(purchaseRequest(item.getId(), 1));
 
 		mockMvc.perform(delete("/api/objets/{id}", item.getId())
-				.with(httpBasic("admin", "test-admin-password")))
+				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken()))
 				.andExpect(status().isConflict());
 		assertTrue(itemRepository.existsById(item.getId()));
 	}
@@ -160,6 +248,7 @@ class DonjonMarchandApplicationTests {
 	void zeroStockMakesItemUnavailable() throws Exception {
 		MvcResult createResult = mockMvc.perform(post("/api/objets")
 				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(toJson(new Item("Out of stock", "Test item", BigDecimal.ONE, 5))))
 				.andExpect(status().isCreated())
@@ -170,6 +259,7 @@ class DonjonMarchandApplicationTests {
 		emptyStockItem.setAvailable(true);
 		mockMvc.perform(put("/api/objets/{id}", createdItem.getId())
 				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(toJson(emptyStockItem)))
 				.andExpect(status().isOk())
@@ -185,6 +275,7 @@ class DonjonMarchandApplicationTests {
 
 		MvcResult createResult = mockMvc.perform(post("/api/commandes")
 				.with(httpBasic("admin", "test-admin-password"))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(request))
 				.andExpect(status().isCreated())
@@ -217,6 +308,7 @@ class DonjonMarchandApplicationTests {
 		mockMvc.perform(get("/api/commandes"))
 				.andExpect(status().isUnauthorized());
 		mockMvc.perform(post("/api/commandes")
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"purchaseLines\":[]}"))
 				.andExpect(status().isUnauthorized());
@@ -245,6 +337,7 @@ class DonjonMarchandApplicationTests {
 	private void assertCanManageItems(String username, String password, String itemName) throws Exception {
 		MvcResult createResult = mockMvc.perform(post("/api/objets")
 				.with(httpBasic(username, password))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(toJson(new Item(itemName, "Test item", new BigDecimal("5"), 5))))
 				.andExpect(status().isCreated())
@@ -261,6 +354,7 @@ class DonjonMarchandApplicationTests {
 
 		mockMvc.perform(put("/api/objets/{id}", itemId)
 				.with(httpBasic(username, password))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(toJson(new Item(itemName + " updated", "Updated test item",
 						new BigDecimal("10"), 5))))
@@ -269,12 +363,15 @@ class DonjonMarchandApplicationTests {
 
 		mockMvc.perform(patch("/api/objets/{id}/disponibilite", itemId)
 				.with(httpBasic(username, password))
+				.with(csrfToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"available\":false}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.available").value(false));
 
-		mockMvc.perform(delete("/api/objets/{id}", itemId).with(httpBasic(username, password)))
+		mockMvc.perform(delete("/api/objets/{id}", itemId)
+				.with(httpBasic(username, password))
+				.with(csrfToken()))
 				.andExpect(status().isNoContent());
 
 		assertFalse(itemRepository.existsById(itemId));
@@ -290,6 +387,21 @@ class DonjonMarchandApplicationTests {
 
 	private CreatePurchaseRequest purchaseRequest(Long itemId, int quantity) {
 		return new CreatePurchaseRequest(Arrays.asList(new PurchaseLineRequest(itemId, quantity)));
+	}
+
+	private RequestPostProcessor csrfToken() throws Exception {
+		MvcResult result = mockMvc.perform(get("/csrf"))
+				.andExpect(status().isOk())
+				.andReturn();
+		var csrf = objectMapper.readTree(result.getResponse().getContentAsString());
+		Cookie cookie = result.getResponse().getCookie("XSRF-TOKEN");
+		assertNotNull(cookie);
+
+		return request -> {
+			request.setCookies(cookie);
+			request.addHeader(csrf.get("headerName").asText(), csrf.get("token").asText());
+			return request;
+		};
 	}
 
 }
