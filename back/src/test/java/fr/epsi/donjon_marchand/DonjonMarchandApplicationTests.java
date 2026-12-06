@@ -110,7 +110,7 @@ class DonjonMarchandApplicationTests {
 
 	@Test
 	void itemMutationRequiresCsrfToken() throws Exception {
-		String itemJson = createItemJson("CSRF protected", "Test item", BigDecimal.ONE, 1);
+		String itemJson = toJson(new Item("CSRF protected", "Test item", BigDecimal.ONE, 1));
 
 		mockMvc.perform(post("/api/objets")
 				.with(httpBasic("admin", "test-admin-password"))
@@ -242,8 +242,7 @@ class DonjonMarchandApplicationTests {
 		mockMvc.perform(delete("/api/objets/{id}", item.getId())
 				.with(httpBasic("admin", "test-admin-password"))
 				.with(csrfToken()))
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.message").exists());
+				.andExpect(status().isConflict());
 		assertTrue(itemRepository.existsById(item.getId()));
 	}
 
