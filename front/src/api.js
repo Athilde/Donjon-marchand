@@ -22,3 +22,10 @@ export async function apiFetch(path, options = {}) {
     credentials: "include"
   });
 }
+
+export async function getApiErrorMessage(response, fallback) {
+  if (!response.headers.get("content-type")?.includes("application/json")) return fallback;
+
+  const error = await response.json();
+  return error.message || fallback;
+}

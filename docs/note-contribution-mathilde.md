@@ -17,8 +17,7 @@ le backend et le frontend :
 
 ## Décisions techniques et difficultés rencontrées
 
-- **Découpage du besoin :** les issues Git rendent les tâches et leur périmètre
-  visibles pour le groupe. Le découpage aide à transformer des fonctionnalités
+- **Découpage du besoin :** les issues Git rendent les tâches et leur périmètre visibles pour le groupe. Le découpage aide à transformer des fonctionnalités
   générales en changements réalisables et vérifiables.
 - **Architecture en couches :** repository, service et contrôleur séparent
   persistance, règles applicatives et échanges HTTP. Cette séparation évite de
@@ -26,8 +25,7 @@ le backend et le frontend :
   évolutions.
 - **Nom `Item` :** choisi pour l'entité et le repository afin d'éviter la
   confusion entre le terme métier `Objet` et `Object`, la classe racine de Java.
-- **Utilisateurs en mémoire et contrôle d'accès :** ce choix permet de tester la
-  sécurité sans ajouter une persistance des comptes. Une difficulté était de
+- **Utilisateurs en mémoire et contrôle d'accès :** ce choix permet de tester la sécurité sans ajouter une persistance des comptes. Une difficulté était de
   différencier une absence d'authentification (`401`) d'un rôle insuffisant
   (`403`) ; les deux cas ont été vérifiés séparément sur la route protégée.
 - **Modélisation de `PurchaseLine` (ligne de commande) :** chaque ligne relie
@@ -54,8 +52,7 @@ le backend et le frontend :
   l'entrée de l'API, avant l'appel aux services. Le gestionnaire d'exceptions
   transforme les erreurs en réponses JSON compréhensibles par le front. [Issue 9](https://github.com/Athilde/Donjon-marchand/issues/9) [Pull Request 33](https://github.com/Athilde/Donjon-marchand/pull/33)
 - **CSS BEM :** les noms de blocs, éléments et modificateurs clarifient les
-  classes. La séparation entre styles communs et styles propres aux pages limite
-  les conflits et facilite les changements.
+  classes. La séparation entre styles communs et styles propres aux pages limite les conflits et facilite les changements.
 
 Cette contribution couvre plusieurs étapes du projet, de la formalisation du
 besoin au développement du backend et du frontend, à la sécurité et aux tests.
