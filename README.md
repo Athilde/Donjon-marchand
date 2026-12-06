@@ -1,19 +1,55 @@
 # Le Donjon du Marchand
 
-Ce projet est réalisé avec Spring Boot en JAVA 25 et un conteneur Docker pour le back
+Application de boutique avec un backend REST en Java 25 / Spring Boot et un frontend React.
 
 ## Prérequis
 
-- Java Eclipse Temurin 25
-- Docker Desktop
-- Maven
+- Java 25
+- Docker
+- Node.js 20.19+ ou 22.12+
 
-## Installation
+## Configuration
 
-Dans le dossier back, réaliser les commandes suivantes :
+Depuis la racine du projet, copiez le fichier d'exemple et définissez les mots de passe :
 
-```mvn package```
-```docker build -f ./back/Dockerfile -t donjon-marchand ./back```
-```docker run```
+```sh
+cp .env.example .env
+```
 
-Récupérer le fichier .env.example et faite une copie à la racine du projet en l'appelant .env et remplissez le.
+Renseignez `USER_SECRET`, `PASSWORD_SECRET` et `DRAGAN_PASSWORD` dans `.env`. La clé `NVD_API_KEY` sert aux analyses de dépendances.
+
+## Lancer le projet
+
+### Backend
+
+Dans un premier terminal, depuis la racine :
+
+```sh
+cd back
+./mvnw clean package
+cd ..
+docker build -f back/Dockerfile -t donjon-marchand back
+docker run --rm --name donjon-marchand --env-file .env -p 9003:9003 donjon-marchand
+```
+
+L'API est disponible sur `http://localhost:9003`.
+
+### Frontend
+
+Dans un second terminal, depuis la racine :
+
+```sh
+cd front
+npm ci
+npm run dev
+```
+
+Le front est disponible sur `http://localhost:5500`.
+
+## Technologies du frontend
+
+- **React** : création des pages et de l'interface.
+- **React Router** : navigation entre la connexion (`/` ou `/login`) et le catalogue (`/catalog`).
+- **Vite** : serveur de développement et création du build de production (`npm run build`).
+- **BEM** : convention de nommage des classes CSS, organisée en blocs, éléments et modificateurs.
+- **Session et CSRF** : le navigateur transmet le cookie de session grâce à `credentials: "include"`. `apiFetch` demande un jeton CSRF et l'ajoute à chaque requête qui modifie des données.

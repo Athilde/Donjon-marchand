@@ -1,0 +1,85 @@
+.login {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.login__card {
+  width: min(100%, 420px);
+  padding: clamp(28px, 7vw, 44px);
+  border: 1px solid #3c2c56;
+  border-radius: 16px;
+  background: #1b1427;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 40%);
+}
+
+.login__intro {
+  margin-bottom: 28px;
+}
+
+.login__form {
+  display: grid;
+  gap: 10px;
+}
+
+.login__label {
+  margin-top: 8px;
+  color: #e2d9f1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login__input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid #49385f;
+  border-radius: 8px;
+  outline: none;
+  background: #130e1d;
+  color: #f3edff;
+  font: inherit;
+}
+
+.login__input::placeholder {
+  color: #857995;
+}
+
+.login__input:focus {
+  border-color: #a68ae0;
+  box-shadow: 0 0 0 3px rgb(166 138 224 / 18%);
+}
+
+.login__submit {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 8px;
+  background: #8062bd;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.login__submit:hover {
+  background: #9275ce;
+}
+
+.login__submit:focus-visible {
+  outline: 3px solid #c5b2f3;
+  outline-offset: 3px;
+}
+
+.login__message {
+  min-height: 18px;
+  margin: 2px 0 0;
+  color: #ff9aaf;
+  font-size: 13px;
+}
